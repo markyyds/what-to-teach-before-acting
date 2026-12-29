@@ -5,33 +5,36 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const pretty = (value) => JSON.stringify(value, null, 2);
 const metrics = ["Language", "Camera", "Robot", "Light", "Background", "Noise", "Layout", "Overall"];
+// Table 2 reports perturbations to one decimal. Table 17 gives two-decimal overall rates.
+const precision = metric => metric === "Overall" ? 2 : 1;
 const results = [
-  {name:"Qwen3.5-4B",group:"Baseline",values:[92.3,60.7,59.6,94.4,96.2,88.0,79.4,80.2]},
-  {name:"Generalist VQA",group:"Reference adaptation",values:[93.4,61.0,61.9,98.2,97.8,84.1,82.8,81.3]},
-  {name:"Spatial VQA",group:"Capability-specific",values:[92.7,62.0,63.7,94.7,97.2,81.0,82.2,80.6]},
-  {name:"Pointing VQA",group:"Capability-specific",values:[92.8,65.9,60.3,95.9,96.0,86.8,80.5,81.4]},
-  {name:"Affordance & Placement VQA",group:"Capability-specific",values:[92.9,65.9,65.9,96.9,95.8,82.1,81.2,81.7]},
-  {name:"Cross-view consistency VQA",group:"Spatial split",featured:true,values:[92.5,67.8,68.8,97.4,95.9,86.5,81.4,83.2]},
-  {name:"Single-view spatial VQA",group:"Spatial split",values:[90.9,64.4,59.4,95.7,95.9,88.1,80.2,80.8]},
-  {name:"Visible object pointing VQA",group:"Pointing split",values:[93.1,65.5,62.1,95.5,97.0,83.8,79.4,81.1]},
-  {name:"Visible + absent pointing VQA",group:"Pointing split",values:[90.2,58.7,64.7,96.8,95.3,85.5,80.9,80.4]},
-  {name:"Interaction-point grounding VQA",group:"Affordance split",values:[91.4,64.2,60.1,95.8,96.4,84.1,80.7,80.5]},
-  {name:"Destination-point grounding VQA",group:"Affordance split",values:[91.4,60.6,62.3,95.8,95.0,84.9,79.2,80.0]}
+  {name:"Qwen3.5-4B",group:"Baseline",values:[92.3,60.7,59.6,94.4,96.2,88.0,79.4,80.20]},
+  {name:"Generalist VQA",group:"Reference adaptation",values:[93.4,61.0,61.9,98.2,97.8,84.1,82.8,81.27]},
+  {name:"Spatial VQA",group:"Capability-specific",values:[92.7,62.0,63.7,94.7,97.2,81.0,82.2,80.56]},
+  {name:"Pointing VQA",group:"Capability-specific",values:[92.8,65.9,60.3,95.9,96.0,86.8,80.5,81.36]},
+  {name:"Affordance & Placement VQA",group:"Capability-specific",values:[92.9,65.9,65.9,96.9,95.8,82.1,81.2,81.69]},
+  {name:"Cross-view consistency VQA",group:"Spatial split",featured:true,values:[92.5,67.8,68.8,97.4,95.9,86.5,81.4,83.16]},
+  {name:"Single-view spatial VQA",group:"Spatial split",values:[90.9,64.4,59.4,95.7,95.9,88.1,80.2,80.81]},
+  {name:"Visible object pointing VQA",group:"Pointing split",values:[93.1,65.5,62.1,95.5,97.0,83.8,79.4,81.05]},
+  {name:"Visible + absent object pointing VQA",group:"Pointing split",values:[90.2,58.7,64.7,96.8,95.3,85.5,80.9,80.36]},
+  {name:"Interaction-point grounding VQA",group:"Affordance split",values:[91.4,64.2,60.1,95.8,96.4,84.1,80.7,80.46]},
+  {name:"Destination-point grounding VQA",group:"Affordance split",values:[91.4,60.6,62.3,95.8,95.0,84.9,79.2,79.98]}
 ];
 
 let resultMode = 'delta';
 function renderResults() {
   const metric = $('#metric').value, index = metrics.indexOf(metric);
+  const digits = precision(metric);
   const baseline = results[0].values[index];
   const ordered = [...results];
   if ($('#sort-results').checked) ordered.sort((a,b) => b.values[index] - a.values[index]);
   const best = Math.max(...results.map(row => row.values[index]));
   const leaders = results.filter(row => row.values[index] === best);
-  const delta = value => +(value - baseline).toFixed(1);
-  const signed = value => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)}`;
+  const delta = value => +(value - baseline).toFixed(digits);
+  const signed = value => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(digits)}`;
   const extent = Math.max(1, Math.ceil(Math.max(...results.map(row => Math.abs(delta(row.values[index]))))));
   const x = value => resultMode === 'delta' ? 50 + value / extent * 50 : value;
-  $('#result-context').innerHTML = `<div><span>${escapeHTML(metric.toUpperCase())} · ${resultMode === 'delta' ? 'GAIN OVER BASELINE' : 'ABSOLUTE SUCCESS'}</span><h3>${leaders.map(row => escapeHTML(row.name)).join(' / ')} leads this comparison.</h3></div><p>Baseline: <b>${baseline.toFixed(1)}%</b><br>${resultMode === 'delta' ? 'Right of zero = improved success' : 'Full success-rate scale: 0–100%'}</p>`;
+  $('#result-context').innerHTML = `<div><span>${escapeHTML(metric.toUpperCase())} · ${resultMode === 'delta' ? 'GAIN OVER BASELINE' : 'ABSOLUTE SUCCESS'}</span><h3>${leaders.map(row => escapeHTML(row.name)).join(' / ')} leads this comparison.</h3></div><p>Baseline: <b>${baseline.toFixed(digits)}%</b><br>${resultMode === 'delta' ? 'Right of zero = improved success' : 'Full success-rate scale: 0–100%'}</p>`;
   $('#result-chart-unit').textContent = resultMode === 'delta' ? 'Change in percentage points (pp)' : 'Success rate (%)';
   $('#result-bars').dataset.mode = resultMode;
   $('#result-bars').innerHTML = '<div class="results-chart-head" aria-hidden="true"><span>Backbone initialization</span><span></span><span>Success</span><span>Δ vs base</span></div>' + ordered.map(row => {
@@ -39,13 +42,13 @@ function renderResults() {
     const left = resultMode === 'delta' ? Math.min(50, x(change)) : 0;
     const width = resultMode === 'delta' ? Math.abs(change) / extent * 50 : value;
     const classes = `${leader ? 'metric-best' : ''} ${row.featured ? 'featured' : ''} ${row.group === 'Baseline' ? 'baseline' : ''} ${change < 0 ? 'negative' : ''}`;
-    return `<div class="result-row ${classes}" data-name="${escapeHTML(row.name)}" data-score="${value}" data-change="${change}"><div class="result-label"><strong>${escapeHTML(row.name)}</strong>${leader ? '<span class="result-leader">Best</span>' : row.featured ? '<span class="result-focus">Study focus</span>' : ''}<small>${escapeHTML(row.group)}</small></div><div class="result-plot" role="img" aria-label="${escapeHTML(row.name)}: ${value.toFixed(1)}% ${escapeHTML(metric)} success, ${signed(change)} percentage points versus baseline"><i class="result-zero" aria-hidden="true"></i><div class="result-fill" style="left:${left}%;width:${width}%"></div>${change === 0 && resultMode === 'delta' ? '<i class="result-origin" aria-hidden="true"></i>' : ''}</div><span class="result-score">${value.toFixed(1)}<small>%</small></span><strong class="result-change">${row.group === 'Baseline' ? '—' : signed(change)}</strong></div>`;
+    return `<div class="result-row ${classes}" data-name="${escapeHTML(row.name)}" data-score="${value}" data-change="${change}"><div class="result-label"><strong>${escapeHTML(row.name)}</strong>${leader ? '<span class="result-leader">Best</span>' : row.featured ? '<span class="result-focus">Study focus</span>' : ''}<small>${escapeHTML(row.group)}</small></div><div class="result-plot" role="img" aria-label="${escapeHTML(row.name)}: ${value.toFixed(digits)}% ${escapeHTML(metric)} success, ${signed(change)} percentage points versus baseline"><i class="result-zero" aria-hidden="true"></i><div class="result-fill" style="left:${left}%;width:${width}%"></div>${change === 0 && resultMode === 'delta' ? '<i class="result-origin" aria-hidden="true"></i>' : ''}</div><span class="result-score">${value.toFixed(digits)}<small>%</small></span><strong class="result-change">${row.group === 'Baseline' ? '—' : signed(change)}</strong></div>`;
   }).join('');
   const ticks = resultMode === 'delta' ? [-extent, -extent/2, 0, extent/2, extent] : [0,25,50,75,100];
   $('#result-bars').insertAdjacentHTML('beforeend', `<div class="result-axis" aria-hidden="true">${ticks.map(tick => `<span style="left:${resultMode === 'delta' ? x(tick) : tick}%">${resultMode === 'delta' ? (tick === 0 ? '0' : `${tick > 0 ? '+' : '−'}${Math.abs(tick)}`) : tick}</span>`).join('')}</div>`);
   $$('[data-result-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.resultMode === resultMode)));
   $$('[data-highlight-metric]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.highlightMetric === metric)));
-  $('#results-table').innerHTML = '<caption>LIBERO-plus policy results from Table 2 (%)</caption><thead><tr><th scope="col">Initialization</th>' + metrics.map(m => `<th scope="col">${m}</th>`).join('') + '</tr></thead><tbody>' + results.map(row => `<tr class="${row.featured ? 'featured' : ''}"><th scope="row">${escapeHTML(row.name)}</th>${row.values.map(v => `<td>${v.toFixed(1)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  $('#results-table').innerHTML = '<caption>LIBERO-plus policy results from Tables 2 and 17 (%)</caption><thead><tr><th scope="col">Initialization</th>' + metrics.map(m => `<th scope="col">${m}</th>`).join('') + '</tr></thead><tbody>' + results.map(row => `<tr class="${row.featured ? 'featured' : ''}"><th scope="row">${escapeHTML(row.name)}</th>${row.values.map((v,i) => `<td>${v.toFixed(precision(metrics[i]))}</td>`).join('')}</tr>`).join('') + '</tbody>';
 }
 $('#metric').addEventListener('change', renderResults);
 $('#sort-results').addEventListener('change', renderResults);
@@ -64,7 +67,7 @@ function renderComparison(key) {
   $("#comparison-kicker").textContent = c.kicker;
   $("#comparison-title").textContent = c.title;
   $("#comparison-description").textContent = c.description;
-  $("#comparison-reference").href = `assets/what-to-teach-before-acting-0156a22d.pdf#page=${c.page}`;
+  $("#comparison-reference").href = `assets/what-to-teach-before-acting-086d95ad.pdf#page=${c.page}`;
   const delta = (n) => `${n > 0 ? "+" : ""}${n.toFixed(2)}`;
   $("#comparison-deltas").innerHTML = `<div class="delta"><strong>${delta(c.to.x-c.from.x)}</strong><small>VLM average</small></div><div class="delta"><strong>${delta(c.to.y-c.from.y)} pp</strong><small>Policy success</small></div>`;
   const x = (value) => 70 + (value-54.3)/2.9*340;
@@ -74,7 +77,7 @@ function renderComparison(key) {
   [79,80,81,82,83,84].forEach(v => {svg+=`<line x1="65" y1="${y(v)}" x2="420" y2="${y(v)}" stroke="#e5eaf2" stroke-dasharray="3 4"/><text x="52" y="${y(v)+4}" text-anchor="end" font-size="10" fill="#78859a">${v}</text>`;});
   [54.5,55,55.5,56,56.5,57].forEach(v => {svg+=`<text x="${x(v)}" y="305" text-anchor="middle" font-size="10" fill="#78859a">${v}</text>`;});
   svg+='<text x="240" y="332" text-anchor="middle" font-size="11" fill="#52617a">Embodied VLM Avg.</text><text transform="translate(19 165) rotate(-90)" text-anchor="middle" font-size="11" fill="#52617a">LIBERO-plus success (%)</text>';
-  plotPoints.forEach(p => {svg+=`<circle cx="${x(p.x)}" cy="${y(p.y)}" r="4" fill="#cbd3df"><title>${escapeHTML(p.name)}: ${p.x}, ${p.y}%</title></circle>`;});
+  plotPoints.forEach(p => {svg+=`<circle cx="${x(p.x)}" cy="${y(p.y)}" r="4" fill="#cbd3df"><title>${escapeHTML(p.name)}: ${p.x.toFixed(2)}, ${p.y.toFixed(2)}%</title></circle>`;});
   svg+=`<line x1="${x1+(x2-x1)*8/len}" y1="${y1+(y2-y1)*8/len}" x2="${x2-(x2-x1)*10/len}" y2="${y2-(y2-y1)*10/len}" stroke="#2457de" stroke-width="2" marker-end="url(#arrow-head)"/>`;
   [c.from,c.to].forEach((p,i) => {
     const px=x(p.x),py=y(p.y),right=px>275;
